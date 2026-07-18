@@ -16372,6 +16372,25 @@ async def pty_ws(ws: WebSocket) -> None:
 # ---------------------------------------------------------------------------
 
 
+
+# Reverse-proxy WebSocket origins configured through
+# HERMES_ALLOWED_ORIGINS as a comma-separated list.
+_original_ws_host_origin_reason = _ws_host_origin_reason
+
+def _ws_host_origin_reason(ws):
+    origin = (ws.headers.get("origin") or "").rstrip("/")
+    allowed_origins = {
+        value.strip().rstrip("/")
+        for value in os.getenv("HERMES_ALLOWED_ORIGINS", "").split(",")
+        if value.strip()
+    }
+
+    if origin and origin in allowed_origins:
+        return None
+
+    return _original_ws_host_origin_reason(ws)
+
+
 @app.websocket("/api/ws")
 async def gateway_ws(ws: WebSocket) -> None:
     if not _DASHBOARD_EMBEDDED_CHAT_ENABLED:
